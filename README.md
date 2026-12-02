@@ -1,12 +1,22 @@
 # ALALAY Inventory System
 
-A simple inventory web app with a login page. The login is checked by a small Node.js + Express backend.
+An inventory web app with a Node.js + Express backend and MongoDB storage for accounts and products.
 
 ## How to run
 
 You need [Node.js](https://nodejs.org/) installed.
 
-**1. Start the backend**
+**1. Configure MongoDB**
+
+Create `backend/.env` and set your MongoDB connection string:
+
+```env
+MONGO_URI=mongodb://127.0.0.1:27017/alalay_inventory
+```
+
+For MongoDB Atlas, use your Atlas connection string instead. Keep `.env` private; it is ignored by Git.
+
+**2. Start the backend**
 
 Open a terminal in the project folder and run:
 
@@ -16,22 +26,21 @@ npm install
 npm start
 ```
 
-When you see `Server running at http://localhost:3000`, the backend is ready. Keep this terminal open.
+When the MongoDB connection succeeds and you see `Server running at http://localhost:3000`, the backend is ready. Keep this terminal open.
 
-**2. Open the website**
+**3. Open the website**
 
-Open `login.html` in your browser. In VS Code, right-click it and choose **Open with Live Server**.
+Open `registration.html` or `login.html` in your browser. In VS Code, right-click the file and choose **Open with Live Server**.
 
-**3. Sign in**
+**4. Register and sign in**
 
-| Username | Password |
-
-| `admin` | `admin123` |
-
-| `user` | `user123` |
+Create an account on the registration page, then sign in. Registration and login both use the backend API; accounts are stored in MongoDB, and passwords are hashed before storage.
+Use the avatar menu to log out. The `admin` account has an **Account management** page in the sidebar for viewing and deleting user accounts; the admin password is verified before account access or deletion. Regular users cannot access this page.
 
 Notes:
 
 - The backend must be running for login to work. Stop it with `Ctrl+C`.
-- Accounts are stored in `backend/users.json`.
+- The registration endpoint is `POST /api/register`; login uses `POST /api/login`.
+- Admin account management uses `POST /api/admin/accounts` and `DELETE /api/admin/accounts/:id`.
+- The administrator account name is reserved and cannot be registered as a regular account.
 - Products and suppliers are sample data and reset when the page is refreshed.

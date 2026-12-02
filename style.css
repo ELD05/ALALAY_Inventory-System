@@ -103,6 +103,10 @@ nav a {
   position: relative;
 }
 
+nav a[hidden] {
+  display: none;
+}
+
 nav a.on {
   background: var(--sky);
   font-weight: 700;
@@ -160,6 +164,10 @@ header p {
   align-items: center;
 }
 
+.account {
+  position: relative;
+}
+
 .hr button.s {
   background: var(--chip);
   color: var(--ink);
@@ -174,13 +182,52 @@ header p {
 .av {
   width: 50px;
   height: 50px;
+  padding: 0;
   border-radius: 50%;
   background: var(--pill);
+  border: 0;
   display: grid;
   place-items: center;
   font-weight: 700;
   font-size: 20px;
   color: #111;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  min-width: 170px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.account-menu[hidden] {
+  display: none;
+}
+
+.account-menu button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu button:hover {
+  background: var(--card);
 }
 
 .pg {
@@ -442,6 +489,10 @@ td {
   padding: 4px;
 }
 
+.ic.danger {
+  color: var(--bad);
+}
+
 .chip {
   background: var(--chip);
   border-radius: 10px;
@@ -549,6 +600,15 @@ td {
   text-align: center;
   padding: 26px;
   color: var(--mute);
+}
+
+.account-access label {
+  align-self: center;
+  font-weight: 700;
+}
+
+.accounts table {
+  min-width: 420px;
 }
 
 dialog {
@@ -700,6 +760,22 @@ dialog .row {
   text-align: center;
   font-size: 12px;
   color: rgba(255, 255, 255, 0.5);
+}
+
+.login-register {
+  margin-top: 18px;
+  text-align: center;
+}
+
+.login-register a {
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.login-register a:hover {
+  text-decoration: underline;
 }
 
 @media (max-width: 980px) {

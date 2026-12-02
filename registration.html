@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>ALALAY – Registration</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="login-screen">
+      <div class="login-container">
+        <div class="login-header">
+          <div class="logo-text">ALALAY</div>
+          <div class="logo-text-sub">Create an account</div>
+        </div>
+        <form id="registration-form">
+          <div class="login-field">
+            <label for="username">Username</label>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              required
+              autocomplete="username"
+              maxlength="50"
+              placeholder="Choose a username"
+            />
+          </div>
+          <div class="login-field">
+            <label for="password">Password</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              required
+              autocomplete="new-password"
+              minlength="6"
+              placeholder="Create a password"
+            />
+          </div>
+          <div class="login-field">
+            <label for="confirm-password">Confirm password</label>
+            <input
+              type="password"
+              id="confirm-password"
+              name="confirmPassword"
+              required
+              autocomplete="new-password"
+              minlength="6"
+              placeholder="Confirm your password"
+            />
+          </div>
+          <div class="login-actions">
+            <button type="submit" class="btn">Register</button>
+          </div>
+        </form>
+        <div class="login-register">
+          <a href="login.html">Back to sign in</a>
+        </div>
+        <p class="login-footer">© 2026 ALALAY Inventory System</p>
+      </div>
+    </div>
+    <script src="registration.js"></script>
+  </body>
+</html>

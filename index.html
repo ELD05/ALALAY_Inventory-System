@@ -21,6 +21,9 @@
         <a href="#products" data-v="products">Product Management</a>
         <a href="#sales" data-v="sales">Sales & transactions</a>
         <a href="#suppliers" data-v="suppliers">Supplier management</a>
+        <a href="#accounts" data-v="accounts" id="account-management-nav" hidden>
+          Account management
+        </a>
       </nav>
     </aside>
     <main>
@@ -31,7 +34,21 @@
         </div>
         <div class="hr">
           <button class="s" type="button" id="gs">Search</button>
-          <div class="av">US</div>
+          <div class="account">
+            <button
+              class="av"
+              type="button"
+              id="account-button"
+              aria-label="Account options"
+              aria-expanded="false"
+              aria-controls="account-menu"
+            >
+              US
+            </button>
+            <div class="account-menu" id="account-menu" hidden>
+              <button type="button" id="logout-button">Logout</button>
+            </div>
+          </div>
         </div>
       </header>
       <div class="pg" id="pg"></div>

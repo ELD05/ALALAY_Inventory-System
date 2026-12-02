@@ -1,4 +1,15 @@
 var currentUser = localStorage.getItem("alalay_user") || null;
+var isAdmin = currentUser === "admin";
+
+function userInitials(username) {
+  var words = username.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "U";
+  if (words.length > 1) {
+    return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+  }
+  return words[0].slice(0, 2).toUpperCase();
+}
+
 (function () {
   var loggedIn = localStorage.getItem("alalay_loggedIn") === "true";
 
@@ -8,13 +19,16 @@ var currentUser = localStorage.getItem("alalay_user") || null;
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    var currentUser = localStorage.getItem("alalay_user") || "User";
+    currentUser = currentUser || "User";
     $("ht").textContent = "Magandang umaga, " + currentUser;
+    document.querySelector(".av").textContent = userInitials(currentUser);
+    $("account-management-nav").hidden = !isAdmin;
     render();
   });
 })();
 // ===== Products now come from the backend (MongoDB) =====
 var API_PRODUCTS = "http://localhost:3000/api/products";
+var API_ACCOUNTS = "http://localhost:3000/api/admin/accounts";
 
 // Each row: [name, display ID, category, price, quantity, MongoDB id]
 var P = [];
@@ -181,6 +195,7 @@ var V = {
   products: ["Products", "Catalog and inventory"],
   sales: ["Sales & transactions", "Sales performance and payment history"],
   suppliers: ["Suppliers", "Vendor and supply management"],
+  accounts: ["Account management", "View and manage user accounts"],
 };
 var $ = function (i) {
   return document.getElementById(i);
@@ -485,6 +500,45 @@ function sups() {
     '<div class="tw sup"><table><thead><tr><th>Supplier</th><th>Contact person</th><th>Contact details</th><th>Address</th><th>Supplied products</th><th>Actions</th></tr></thead><tbody id="sb"></tbody></table></div>'
   );
 }
+function accountManagementView() {
+  return (
+    '<div class="top"><div><h2>Account management</h2><p class="sub">View registered users and remove accounts.</p></div></div>' +
+    '<form class="filters account-access" id="account-access-form"><label for="admin-password">Admin password</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="btn" type="submit">Load accounts</button></form>' +
+    '<div class="tw accounts" id="accounts-list"><p class="empty">Enter the admin password to view user accounts.</p></div>'
+  );
+}
+function renderAccounts(accounts) {
+  $("accounts-list").innerHTML = accounts.length
+    ? '<table><thead><tr><th>Username</th><th>Created</th><th>Action</th></tr></thead><tbody>' +
+      accounts
+        .map(function (account) {
+          var createdAt = account.createdAt
+            ? new Date(account.createdAt).toLocaleDateString()
+            : "";
+          var action =
+            account.username.toLowerCase() === "admin"
+              ? '<span class="chip">Administrator</span>'
+              : '<button class="ic danger" type="button" data-user-id="' +
+                esc(account.id) +
+                '" data-username="' +
+                esc(account.username) +
+                '" aria-label="Delete user ' +
+                esc(account.username) +
+                '">Delete</button>';
+          return (
+            "<tr><td>" +
+            esc(account.username) +
+            "</td><td>" +
+            esc(createdAt) +
+            "</td><td>" +
+            action +
+            "</td></tr>"
+          );
+        })
+        .join("") +
+      "</tbody></table>"
+    : '<p class="empty">No user accounts found.</p>';
+}
 function form(title, fields, vals, cb) {
   $("dt").textContent = title;
   $("df").innerHTML = fields
@@ -519,6 +573,7 @@ function form(title, fields, vals, cb) {
 }
 function render() {
   var v = (location.hash || "#dashboard").slice(1);
+  if (v === "accounts" && !isAdmin) v = "dashboard";
   if (!V[v]) v = "dashboard";
   document.querySelectorAll("nav a").forEach(function (a) {
     a.classList.toggle("on", a.dataset.v === v);
@@ -531,6 +586,7 @@ function render() {
     products: prods,
     sales: sales,
     suppliers: sups,
+    accounts: accountManagementView,
   }[v]();
   if (v === "dashboard") {
     document.querySelectorAll("nav a").forEach(function (a) {
@@ -700,10 +756,82 @@ function render() {
       }
     };
   }
+  if (v === "accounts") {
+    $("account-access-form").onsubmit = function (event) {
+      event.preventDefault();
+      var submitButton = this.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+      api("POST", API_ACCOUNTS, {
+        username: currentUser,
+        password: $("admin-password").value,
+      })
+        .then(function (data) {
+          renderAccounts(data.accounts);
+          submitButton.disabled = false;
+        })
+        .catch(function (err) {
+          submitButton.disabled = false;
+          serverDown(err);
+        });
+    };
+    $("accounts-list").onclick = function (event) {
+      var button = event.target.closest("[data-user-id]");
+      if (!button) return;
+      if (
+        !confirm(
+          "Delete user " +
+            button.dataset.username +
+            "? This action cannot be undone.",
+        )
+      ) {
+        return;
+      }
+
+      button.disabled = true;
+      api(
+        "DELETE",
+        API_ACCOUNTS + "/" + encodeURIComponent(button.dataset.userId),
+        {
+          username: currentUser,
+          password: $("admin-password").value,
+        },
+      )
+        .then(function (data) {
+          alert(data.message);
+          $("account-access-form").requestSubmit();
+        })
+        .catch(serverDown);
+    };
+  }
   window.scrollTo(0, 0);
 }
 $("dc").onclick = function () {
   $("dlg").close();
+};
+$("account-button").onclick = function () {
+  var menu = $("account-menu");
+  menu.hidden = !menu.hidden;
+  this.setAttribute("aria-expanded", String(!menu.hidden));
+};
+function closeAccountMenu() {
+  $("account-menu").hidden = true;
+  $("account-button").setAttribute("aria-expanded", "false");
+}
+document.addEventListener("click", function (event) {
+  if (
+    !$("account-button").contains(event.target) &&
+    !$("account-menu").contains(event.target)
+  ) {
+    closeAccountMenu();
+  }
+});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") closeAccountMenu();
+});
+$("logout-button").onclick = function () {
+  localStorage.removeItem("alalay_loggedIn");
+  localStorage.removeItem("alalay_user");
+  window.location.replace("login.html");
 };
 $("gs").onclick = function () {
   var v = (location.hash || "#dashboard").slice(1);
