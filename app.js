@@ -13,14 +13,73 @@ var currentUser = localStorage.getItem("alalay_user") || null;
     render();
   });
 })();
-var P = [
-  ["AirWave Pro Headphones", "PRD-001", "Audio", 249, 38],
-  ["Vertex Smartphone X", "PRD-002", "Mobile", 799, 16],
-  ["Studio Wireless Headset", "PRD-003", "Audio", 189, 8],
-  ["Pocket Buds 2", "PRD-004", "Accessories", 129, 5],
-  ["Ergo Mechanical Keyboard", "PRD-005", "Accessories", 159, 24],
-  ["UltraView 27 Display", "PRD-006", "Displays", 429, 0],
-];
+// ===== Products now come from the backend (MongoDB) =====
+var API_PRODUCTS = "http://localhost:3000/api/products";
+
+// Each row: [name, display ID, category, price, quantity, MongoDB id]
+var P = [];
+
+// Sends a request to the backend and returns the JSON reply.
+// Throws an Error with the server's message if something goes wrong.
+function api(method, url, body) {
+  var opts = { method: method, headers: {} };
+  if (body) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  return fetch(url, opts).then(function (res) {
+    return res
+      .json()
+      .catch(function () {
+        return {};
+      })
+      .then(function (data) {
+        if (!res.ok || !data.success) {
+          throw new Error(
+            data.message || "Request failed (" + res.status + ")",
+          );
+        }
+        return data;
+      });
+  });
+}
+
+// Turns a product from the server into the row format the table uses
+function toRow(p) {
+  return [
+    p.name,
+    "PRD-" + p.id.slice(-6).toUpperCase(),
+    p.category,
+    p.price,
+    p.quantity,
+    p.id,
+  ];
+}
+
+// READ: load all products from the server into P
+function loadProducts() {
+  return api("GET", API_PRODUCTS).then(function (data) {
+    P = data.products.map(toRow);
+  });
+}
+
+// Builds the request body from the form values
+function productBody(o, fallbackCategory) {
+  return {
+    name: o[0],
+    category: o[1] || fallbackCategory || "Accessories",
+    price: parseFloat(o[2]) || 0,
+    quantity: parseInt(o[3], 10) || 0,
+  };
+}
+
+function serverDown(err) {
+  alert(
+    err.message === "Failed to fetch"
+      ? "Cannot reach the server. Make sure the backend is running at http://localhost:3000."
+      : err.message,
+  );
+}
 var T = [
   [
     "TRX-1048",
@@ -128,7 +187,7 @@ var $ = function (i) {
 };
 function esc(s) {
   return String(s).replace(/[&<>"]/g, function (c) {
-    return { "&": "&", "<": "<", ">": ">", '"': "" }[c];
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
   });
 }
 function status(q) {
@@ -448,9 +507,13 @@ function form(title, fields, vals, cb) {
       return $("f" + i).value.trim();
     });
     if (!o[0]) return;
-    cb(o);
-    $("dlg").close();
-    render();
+    // cb may return a Promise (server request); close only when it succeeds
+    Promise.resolve(cb(o))
+      .then(function () {
+        $("dlg").close();
+        render();
+      })
+      .catch(serverDown);
   };
   $("dlg").showModal();
 }
@@ -505,13 +568,8 @@ function render() {
         ["Product name", "Category", "Price (USD)", "Quantity"],
         [],
         function (o) {
-          P.push([
-            o[0],
-            "PRD-" + String(P.length + 1).padStart(3, "0"),
-            o[1] || "Accessories",
-            parseFloat(o[2]) || 0,
-            parseInt(o[3], 10) || 0,
-          ]);
+          // CREATE
+          return api("POST", API_PRODUCTS, productBody(o)).then(loadProducts);
         },
       );
     };
@@ -520,8 +578,11 @@ function render() {
       if (!b) return;
       if (b.dataset.d !== undefined) {
         if (confirm("Delete this product?")) {
-          P.splice(+b.dataset.d, 1);
-          prodRows();
+          // DELETE
+          api("DELETE", API_PRODUCTS + "/" + P[+b.dataset.d][5])
+            .then(loadProducts)
+            .then(prodRows)
+            .catch(serverDown);
         }
       } else if (b.dataset.e !== undefined) {
         var p = P[+b.dataset.e];
@@ -530,10 +591,12 @@ function render() {
           ["Product name", "Category", "Price (USD)", "Quantity"],
           [p[0], p[2], p[3], p[4]],
           function (o) {
-            p[0] = o[0];
-            p[2] = o[1] || p[2];
-            p[3] = parseFloat(o[2]) || 0;
-            p[4] = parseInt(o[3], 10) || 0;
+            // UPDATE
+            return api(
+              "PUT",
+              API_PRODUCTS + "/" + p[5],
+              productBody(o, p[2]),
+            ).then(loadProducts);
           },
         );
       }
@@ -650,3 +713,5 @@ $("gs").onclick = function () {
 };
 window.addEventListener("hashchange", render);
 render();
+
+loadProducts().then(render).catch(serverDown);
