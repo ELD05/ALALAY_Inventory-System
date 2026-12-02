@@ -40,5 +40,12 @@
     "category": "Displays",
     "price": 429,
     "quantity": 0
+  },
+  {
+    "id": 7,
+    "name": "Test Speaker",
+    "category": "Audio",
+    "price": 99.5,
+    "quantity": 12
   }
 ]
