@@ -29,6 +29,7 @@ function userInitials(username) {
 // ===== Products now come from the backend (MongoDB) =====
 var API_PRODUCTS = "http://localhost:3000/api/products";
 var API_ACCOUNTS = "http://localhost:3000/api/admin/accounts";
+var editingAccountId = null;
 
 // Each row: [name, display ID, category, price, quantity, MongoDB id]
 var P = [];
@@ -502,7 +503,7 @@ function sups() {
 }
 function accountManagementView() {
   return (
-    '<div class="top"><div><h2>Account management</h2><p class="sub">View registered users and remove accounts.</p></div></div>' +
+    '<div class="top"><div><h2>Account management</h2><p class="sub">View, edit, or remove user accounts.</p></div></div>' +
     '<form class="filters account-access" id="account-access-form"><label for="admin-password">Admin password</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="btn" type="submit">Load accounts</button></form>' +
     '<div class="tw accounts" id="accounts-list"><p class="empty">Enter the admin password to view user accounts.</p></div>'
   );
@@ -518,13 +519,19 @@ function renderAccounts(accounts) {
           var action =
             account.username.toLowerCase() === "admin"
               ? '<span class="chip">Administrator</span>'
-              : '<button class="ic danger" type="button" data-user-id="' +
+              : '<div class="account-actions"><button class="ic" type="button" data-edit-user-id="' +
+                esc(account.id) +
+                '" data-username="' +
+                esc(account.username) +
+                '" aria-label="Edit user ' +
+                esc(account.username) +
+                '">Edit</button><button class="ic danger" type="button" data-user-id="' +
                 esc(account.id) +
                 '" data-username="' +
                 esc(account.username) +
                 '" aria-label="Delete user ' +
                 esc(account.username) +
-                '">Delete</button>';
+                '">Delete</button></div>';
           return (
             "<tr><td>" +
             esc(account.username) +
@@ -762,8 +769,8 @@ function render() {
       var submitButton = this.querySelector('button[type="submit"]');
       submitButton.disabled = true;
       api("POST", API_ACCOUNTS, {
-        username: currentUser,
-        password: $("admin-password").value,
+        adminUsername: currentUser,
+        adminPassword: $("admin-password").value,
       })
         .then(function (data) {
           renderAccounts(data.accounts);
@@ -775,6 +782,16 @@ function render() {
         });
     };
     $("accounts-list").onclick = function (event) {
+      var editButton = event.target.closest("[data-edit-user-id]");
+      if (editButton) {
+        editingAccountId = editButton.dataset.editUserId;
+        $("edit-account-username").value = editButton.dataset.username;
+        $("edit-account-password").value = "";
+        $("account-edit-dialog").showModal();
+        $("edit-account-username").focus();
+        return;
+      }
+
       var button = event.target.closest("[data-user-id]");
       if (!button) return;
       if (
@@ -792,8 +809,8 @@ function render() {
         "DELETE",
         API_ACCOUNTS + "/" + encodeURIComponent(button.dataset.userId),
         {
-          username: currentUser,
-          password: $("admin-password").value,
+          adminUsername: currentUser,
+          adminPassword: $("admin-password").value,
         },
       )
         .then(function (data) {
@@ -833,6 +850,36 @@ $("logout-button").onclick = function () {
   localStorage.removeItem("alalay_user");
   window.location.replace("login.html");
 };
+$("cancel-account-edit").onclick = function () {
+  $("account-edit-dialog").close();
+  editingAccountId = null;
+};
+$("account-edit-form").addEventListener("submit", function (event) {
+  event.preventDefault();
+  var submitButton = $("save-account-edit");
+  submitButton.disabled = true;
+  api(
+    "PUT",
+    API_ACCOUNTS + "/" + encodeURIComponent(editingAccountId),
+    {
+      adminUsername: currentUser,
+      adminPassword: $("admin-password").value,
+      username: $("edit-account-username").value.trim(),
+      newPassword: $("edit-account-password").value,
+    },
+  )
+    .then(function (data) {
+      $("account-edit-dialog").close();
+      editingAccountId = null;
+      alert(data.message);
+      $("account-access-form").requestSubmit();
+      submitButton.disabled = false;
+    })
+    .catch(function (err) {
+      submitButton.disabled = false;
+      serverDown(err);
+    });
+});
 $("gs").onclick = function () {
   var v = (location.hash || "#dashboard").slice(1);
   var el = document.querySelector("#q,#tq,#sq");

@@ -493,6 +493,13 @@ td {
   color: var(--bad);
 }
 
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
 .chip {
   background: var(--chip);
   border-radius: 10px;
@@ -627,6 +634,12 @@ dialog::backdrop {
 
 dialog h3 {
   margin: 0 0 12px;
+}
+
+.account-edit-hint {
+  margin: 6px 0 0;
+  color: var(--mute);
+  font-size: 13px;
 }
 
 dialog label {

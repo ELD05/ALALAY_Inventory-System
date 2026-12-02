@@ -67,6 +67,35 @@
         ><button class="btn" id="ds" type="button">Save</button>
       </div>
     </dialog>
+    <dialog id="account-edit-dialog">
+      <h3>Edit user account</h3>
+      <form id="account-edit-form">
+        <label for="edit-account-username">Username</label>
+        <input
+          id="edit-account-username"
+          type="text"
+          maxlength="50"
+          autocomplete="username"
+          required
+        />
+        <label for="edit-account-password">New password</label>
+        <input
+          id="edit-account-password"
+          type="password"
+          minlength="6"
+          autocomplete="new-password"
+        />
+        <p class="account-edit-hint">Leave blank to keep the current password.</p>
+        <div class="row">
+          <button class="btn g" type="button" id="cancel-account-edit">
+            Cancel
+          </button>
+          <button class="btn" type="submit" id="save-account-edit">
+            Save changes
+          </button>
+        </div>
+      </form>
+    </dialog>
     <script src="app.js"></script>
   </body>
 </html>
